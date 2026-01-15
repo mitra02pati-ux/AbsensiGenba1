@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Absensi Gemba QR Code</title>
+    <style>
+        /* Loading Container */
+        .loading-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #1a4a8d 0%, #2a5caa 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        /* Logo Loading */
+        .logo-loading {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+            margin-bottom: 20px;
+            border: 3px solid #ffcc00;
+            animation: logoPulse 2s ease-in-out infinite;
+            overflow: hidden;
+        }
+
+        .logo-loading img {
+            width: 80%;
+            height: 80%;
+            object-fit: contain;
+            border-radius: 50%;
+        }
+
+        /* Loading Text */
+        .loading-text {
+            color: white;
+            font-size: 16px;
+            font-weight: 500;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+
+        .loading-subtext {
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 12px;
+            text-align: center;
+        }
+
+        /* Simple Spinner */
+        .simple-spinner {
+            width: 30px;
+            height: 30px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-top: 3px solid #ffcc00;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-top: 15px;
+        }
+
+        /* Animations */
+        @keyframes logoPulse {
+            0%, 100% {
+                transform: scale(1);
+                box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+            }
+            50% {
+                transform: scale(1.05);
+                box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+            }
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* Fade Out Animation */
+        .fade-out {
+            animation: fadeOut 0.5s ease-in-out forwards;
+        }
+
+        @keyframes fadeOut {
+            0% {
+                opacity: 1;
+            }
+            100% {
+                opacity: 0;
+                visibility: hidden;
+            }
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .logo-loading {
+                width: 80px;
+                height: 80px;
+            }
+            
+            .loading-text {
+                font-size: 14px;
+            }
+            
+            .loading-subtext {
+                font-size: 11px;
+            }
+        }
+
+        /* CSS Website Utama */
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: Arial, sans-serif; }
+        body { background: #f0f2f5; padding: 20px; }
+        .container { max-width: 1200px; margin: 0 auto; background: white; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        header { background: #1e88e5; color: white; padding: 20px; text-align: center; }
+        .main { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+        .scanner { padding: 20px; background: #f8f9fa; border-right: 2px dashed #ddd; }
+        .rekap { padding: 20px; max-height: 600px; overflow-y: auto; }
+        #video-container { width: 100%; height: 300px; background: #000; border-radius: 10px; margin: 10px 0; position: relative; }
+        #video { width: 100%; height: 100%; object-fit: cover; }
+        .scan-overlay { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 250px; height: 250px; border: 3px solid #1e88e5; border-radius: 10px; }
+        .scan-line { position: absolute; height: 3px; width: 100%; background: #1e88e5; animation: scan 2s infinite; }
+        @keyframes scan { 0% { top: 10%; } 50% { top: 90%; } 100% { top: 10%; } }
+        .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 15px 0; }
+        button { padding: 12px; border: none; border-radius: 5px; background: #1e88e5; color: white; cursor: pointer; }
+        button:hover { background: #1565c0; }
+        button:disabled { background: #cccccc; cursor: not-allowed; }
+        #result { background: #e3f2fd; padding: 15px; border-radius: 5px; margin: 10px 0; min-height: 80px; }
+        .manual-input { background: #f5f5f5; padding: 15px; border-radius: 5px; margin: 15px 0; }
+        .input-group { margin-bottom: 10px; }
+        input, select { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px; margin: 5px 0; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; }
+        th { background: #f5f5f5; }
+        .status { padding: 5px 10px; border-radius: 15px; font-size: 12px; }
+        .tersimpan { background: #d4edda; color: #155724; }
+        .empty { text-align: center; padding: 40px; color: #666; }
+        .success { color: green; }
+        .error { color: red; }
+        .warning { color: orange; }
+        @media (max-width: 768px) { .main { grid-template-columns: 1fr; } .scanner { border-right: none; border-bottom: 2px dashed #ddd; } }
+
+        /* Sembunyikan konten utama saat loading */
+        #mainContent {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <!-- Loading Screen -->
+    <div class="loading-container" id="loadingScreen">
+        <div class="logo-loading">
+            <img src="LogoSekolah.jpg" alt="Logo SMK Mitra Industri 02">
+        </div>
+        <div class="loading-text">SMK Mitra Industri 02</div>
+        <div class="loading-subtext">Memuat Sistem Absensi Gemba</div>
+        <div class="simple-spinner"></div>
+    </div>
+
+    <!-- Website Absensi (akan muncul setelah loading) -->
+    <div id="mainContent">
+        <div class="container">
+            <header>
+                <h1>Absensi Gemba QR Code</h1>
+                <p>SMK MITRA INDUSTRI 02</p>
+            </header>
+            
+            <div class="main">
+                <div class="scanner">
+                    <h2>Scanner QR Code</h2>
+                    
+                    <div id="video-container">
+                        <div class="scan-overlay">
+                            <div class="scan-line"></div>
+                        </div>
+                        <video id="video" playsinline></video>
+                    </div>
+                    
+                    <div class="controls">
+                        <button id="start-btn">Mulai Scan</button>
+                        <button id="stop-btn" disabled>Stop Scan</button>
+                        <button id="refresh-btn">Refresh Data</button>
+                        <button id="clear-btn" style="background: #dc3545;">Hapus Data</button>
+                    </div>
+                    
+                    <div id="result">
+                        Scanner siap digunakan
+                    </div>
+                    
+                    <div class="manual-input">
+                        <h3>Input Manual</h3>
+                        <div class="input-group">
+                            <input type="text" id="manual-name" placeholder="Nama lengkap">
+                        </div>
+                        <div class="input-group">
+                            <select id="manual-class">
+                                <option value="">Pilih Kelas</option>
+                                <option value="XII MEKATRONIKA">XII MEKATRONIKA</option>
+                                <option value="XII OTOTRONIK">XII OTOTRONIK</option>
+                                <option value="XII PEMESINAN">XII PEMESINAN</option>
+                                <option value="XII ANIMASI">XII ANIMASI</option>
+                                <option value="XI MEKATRONIKA">XI MEKATRONIKA</option>
+                                <option value="XI OTOTRONIK">XI OTOTRONIK</option>
+                                <option value="XI PEMESINAN 1">XI PEMESINAN 1</option>
+                                <option value="XI PEMESINAN 2">XI PEMESINAN 2</option>
+                                <option value="XI ANIMASI 1">XI ANIMASI 1</option>
+                                <option value="XI ANIMASI 2">XI ANIMASI 2</option>
+                                <option value="X MEKATRONIKA 1">X MEKATRONIKA 1</option>
+                                <option value="X MEKATRONIKA 2">X MEKATRONIKA 2</option>
+                                <option value="X OTOTRONIK">X OTOTRONIK</option>
+                                <option value="X PEMESINAN 1">X PEMESINAN 1</option>
+                                <option value="X PEMESINAN 2">X PEMESINAN 2</option>
+                                <option value="X ANIMASI">X ANIMASI</option>
+                            </select>
+                        </div>
+                        <button id="save-btn">Simpan Manual</button>
+                    </div>
+                </div>
+                
+                <div class="rekap">
+                    <h2>Rekap Absensi</h2>
+                    <div id="attendance-table">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Nama</th>
+                                    <th>Kelas</th>
+                                    <th>Waktu</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="attendance-list">
+                            </tbody>
+                        </table>
+                        <div id="empty-message" class="empty">
+                            Belum ada data absensi
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+
+    <script>
+        // Database siswa
+        const siswaDatabase = {
+            // XII MEKATRONIKA
+           "Aurora Putri Zahlia Z": "XII MEKATRONIKA",
+  "Aziz Jihad Nur R": "XII MEKATRONIKA",
+  "Bela Salsabila A": "XII MEKATRONIKA",
+  "Desnia Nadiatul K": "XII MEKATRONIKA",
+  "Dimas Dwi Prasetya": "XII MEKATRONIKA",
+  "Dwi Yunita Sari": "XII MEKATRONIKA",
+  "Dyna Maylasari": "XII MEKATRONIKA",
+  "M. Grafika Shofa A": "XII MEKATRONIKA",
+  "Mozes Imanuella": "XII MEKATRONIKA",
+  "M. Miftahudin": "XII MEKATRONIKA",
+  "M. Gilang Alfatah": "XII MEKATRONIKA",
+  "Nadine Sofiliya Devi M": "XII MEKATRONIKA",
+  "Noval Junaidi": "XII MEKATRONIKA",
+  "Nur Sholeha Najwa": "XII MEKATRONIKA",
+  "Rais Eka Wardana": "XII MEKATRONIKA",
+
+            // XII OTOTRONIK
+            "Ahmad Zuhrian Shofi": "XII OTOTRONIK",
+  "Alfian Ahsan Fahruri": "XII OTOTRONIK",
+  "Choirul Fitri Efendi": "XII OTOTRONIK",
+  "Danu Andrean": "XII OTOTRONIK",
+  "Devid Barnitya A": "XII OTOTRONIK",
+  "Eko Hartono": "XII OTOTRONIK",
+  "Farad Aulia Azza": "XII OTOTRONIK",
+  "Gunara Rasya G": "XII OTOTRONIK",
+  "Lucky Ariyanto W": "XII OTOTRONIK",
+  "Lutfiana Khoirurrohman": "XII OTOTRONIK",
+  "M. Misbakhul Munir": "XII OTOTRONIK",
+  "M. Arga Praditiya": "XII OTOTRONIK",
+  "M. Afa Ainur Rofiqin": "XII OTOTRONIK",
+  "M. Dafi Dimas Ardika": "XII OTOTRONIK",
+  "Naufal Altaffauzian K": "XII OTOTRONIK",
+  "Niti Redi Sugiantoro": "XII OTOTRONIK",
+  "Sony Eko Saputra": "XII OTOTRONIK",
+
+  // XII PEMESINAN
+  "Aditya Akmal A": "XII PEMESINAN",
+  "Juanda Satya Maulana": "XII PEMESINAN",
+  "M. Syafiuddin Elga D": "XII PEMESINAN",
+  "Musa Abdul Hakim": "XII PEMESINAN",
+
+  // XII ANIMASI
+  "Almalia Hanafastanti": "XII ANIMASI",
+  "Amelia Isnadia": "XII ANIMASI",
+  "Arum Sekar Astuti": "XII ANIMASI",
+  "Erinda Kusuma Z": "XII ANIMASI",
+  "Hana Fiestaliza": "XII ANIMASI",
+  "M. Taufiqurohman Az. D": "XII ANIMASI",
+  "Sabila Zahrani": "XII ANIMASI",
+  "Sabila Noer Kholifa": "XII ANIMASI",
+  "Selena Fitri": "XII ANIMASI",
+  "Shima Enjela Tungga W": "XII ANIMASI",
+
+            // XI MEKATRONIKA
+            "Adinda Yesenia Sadiya": "XI MEKATRONIKA",
+  "Alnur Artha Rizqy N": "XI MEKATRONIKA",
+  "Alvino Rudiansyah": "XI MEKATRONIKA",
+  "Andika Permana": "XI MEKATRONIKA",
+  "Dimas Gavin Azarya": "XI MEKATRONIKA",
+  "Eka Putri Febrianti": "XI MEKATRONIKA",
+  "Emilisa Handini": "XI MEKATRONIKA",
+  "Gamart Tris Tinando": "XI MEKATRONIKA",
+  "Geisya Amelia": "XI MEKATRONIKA",
+  "Hilma Khildatus Sifa": "XI MEKATRONIKA",
+  "Klara Pramesti W": "XI MEKATRONIKA",
+  "Mahendra Tisna S": "XI MEKATRONIKA",
+  "Meia Wahyu Izzatun N": "XI MEKATRONIKA",
+  "Meyla Dinda Revalina P": "XI MEKATRONIKA",
+  "Muhammad Alfiansyah": "XI MEKATRONIKA",
+  "M. Fajar Prayoga": "XI MEKATRONIKA",
+  "M. Fawwaz Ar Rosyad": "XI MEKATRONIKA",
+  "Naufaf Salman Al N": "XI MEKATRONIKA",
+  "Putri Alma Febriyanti": "XI MEKATRONIKA",
+  "Putri Indah Novitasari": "XI MEKATRONIKA",
+  "Rafael Yoga Pratama": "XI MEKATRONIKA",
+  "Resinta Pra Anjelika": "XI MEKATRONIKA",
+  "Rina Yulistiana": "XI MEKATRONIKA",
+  "Risa Umami": "XI MEKATRONIKA",
+  "Rizki Nur Azis": "XI MEKATRONIKA",
+  "Rizly Pratama": "XI MEKATRONIKA",
+  "Safinatul Jannah": "XI MEKATRONIKA",
+  "Septiani Alfina Nur I": "XI MEKATRONIKA",
+  "Siti Fatimatuz Zahra": "XI MEKATRONIKA",
+  "Triya Kholimah A": "XI MEKATRONIKA",
+  "Vanessa Nindia Putri": "XI MEKATRONIKA",
+  "Vian Yuli Anugrah P": "XI MEKATRONIKA",
+  "Victor Setyo Revaldo": "XI MEKATRONIKA",
+  "Virnata Mufa Isytaq N": "XI MEKATRONIKA",
+  "Wildan Mursyd": "XI MEKATRONIKA",
+
+  // XI OTOTRONIK
+  "Achmad Akbarul Gaza": "XI OTOTRONIK",
+  "Ahmad Bagus Setiawan": "XI OTOTRONIK",
+  "Ahmad Sophan Adi P": "XI OTOTRONIK",
+  "Alexyander Christian S": "XI OTOTRONIK",
+  "Alfun Nurus Sa'adah": "XI OTOTRONIK",
+  "Alvian Fahmi Resya": "XI OTOTRONIK",
+  "Ananda Bodhi P": "XI OTOTRONIK",
+  "Annisa Sabilatuzzahro": "XI OTOTRONIK",
+  "Dafit Ardiansyah": "XI OTOTRONIK",
+  "Fajarul Sokka R": "XI OTOTRONIK",
+  "Finza Ardhi Pranata": "XI OTOTRONIK",
+  "Garick Wicaksono S": "XI OTOTRONIK",
+  "Jirfasulfahmi": "XI OTOTRONIK",
+  "Kenzo Daniel Eka R": "XI OTOTRONIK",
+  "Kristian Hadinata": "XI OTOTRONIK",
+  "Leona Rama Dani": "XI OTOTRONIK",
+  "Luthfiya Mutiara Ismi F": "XI OTOTRONIK",
+  "Melano Saputra": "XI OTOTRONIK",
+  "M. Alif Ramadhan": "XI OTOTRONIK",
+  "M. Reno Ramadhan": "XI OTOTRONIK",
+  "M. Syaefulloh Yusuf": "XI OTOTRONIK",
+  "Muhammad Alfin Naim": "XI OTOTRONIK",
+  "M. Fardan As Shodiq": "XI OTOTRONIK",
+  "M. Febrian Nur Wahyudi": "XI OTOTRONIK",
+  "M. Luthfi Al Hakim": "XI OTOTRONIK",
+  "M. Vino Ardiansyah": "XI OTOTRONIK",
+  "Nindia Syifa Putri Z": "XI OTOTRONIK",
+  "Radhita Javas N": "XI OTOTRONIK",
+  "Raehan Firmansyah": "XI OTOTRONIK",
+  "Rafa Putra Girindra": "XI OTOTRONIK",
+  "Riebel Da Silva": "XI OTOTRONIK",
+  "Silvia Ningrum": "XI OTOTRONIK",
+  "Wisnu Umar Pratama": "XI OTOTRONIK",
+  "Zivanna Letisya N": "XI OTOTRONIK",
+
+  // XI PEMESINAN 1
+  "Abdul Aziz Aprilian": "XI PEMESINAN 1",
+  "Acia Gilang Ramadhan": "XI PEMESINAN 1",
+  "Afrida Janniyatin": "XI PEMESINAN 1",
+  "Ahmad Bayu Aji": "XI PEMESINAN 1",
+  "Ahmad Habibi Adhitia M": "XI PEMESINAN 1",
+  "Ahmad Haziq A": "XI PEMESINAN 1",
+  "Al Fredho": "XI PEMESINAN 1",
+  "Ananda Marvel F": "XI PEMESINAN 1",
+  "Andika Ahyarul Z": "XI PEMESINAN 1",
+  "Arveno Rusta Ilham A": "XI PEMESINAN 1",
+  "Bhakti Dwi Raditya": "XI PEMESINAN 1",
+  "David Prayoga": "XI PEMESINAN 1",
+  "Davino Al Khatiri": "XI PEMESINAN 1",
+  "Dedek Saputra": "XI PEMESINAN 1",
+  "Evan Arief Nugroho": "XI PEMESINAN 1",
+  "Fabian Deka Lyana P": "XI PEMESINAN 1",
+  "Fahat Siswanto": "XI PEMESINAN 1",
+  "Fajar Bagas F": "XI PEMESINAN 1",
+  "Gading Bayu Prakoso": "XI PEMESINAN 1",
+  "Havid Wahyudhi": "XI PEMESINAN 1",
+  "Karis Yulianto": "XI PEMESINAN 1",
+  "Latifur Rohman": "XI PEMESINAN 1",
+  "Lusi Yana Hesti A": "XI PEMESINAN 1",
+  "Malfio Tegar M": "XI PEMESINAN 1",
+  "Muh Yasin": "XI PEMESINAN 1",
+  "M. Abdul Majid": "XI PEMESINAN 1",
+  "M. Alif Adiyansyach": "XI PEMESINAN 1",
+  "M. Arya Saputra": "XI PEMESINAN 1",
+  "M. Dava Wardana": "XI PEMESINAN 1",
+  "Revand Khoirul R": "XI PEMESINAN 1",
+  "Rifqina Ivan Ardiansyah": "XI PEMESINAN 1",
+  "Samuel Kristian Atonis": "XI PEMESINAN 1",
+  "Tommy Eka Saputra": "XI PEMESINAN 1",
+  "Veril Febriasyah": "XI PEMESINAN 1",
+
+  // XI PEMESINAN 2
+  "Abdul Rizky Supramono": "XI PEMESINAN 2",
+  "Afita Dwi Fitriani": "XI PEMESINAN 2",
+  "Ahmad Kusen Aryo S": "XI PEMESINAN 2",
+  "Ahmad Rifqi R": "XI PEMESINAN 2",
+  "Aldefrizal Zumka J": "XI PEMESINAN 2",
+  "Aldi Yulianto": "XI PEMESINAN 2",
+  "Alvino Septian Aji N": "XI PEMESINAN 2",
+  "Ayunda Rizky Indriani": "XI PEMESINAN 2",
+  "Bryan Pratama R": "XI PEMESINAN 2",
+  "Diko Meida Sofyan": "XI PEMESINAN 2",
+  "Dimas Marik": "XI PEMESINAN 2",
+  "Dwi Iswan Rudiyanto": "XI PEMESINAN 2",
+  "Favian Raditya Pratama": "XI PEMESINAN 2",
+  "Ferdy Octavianto": "XI PEMESINAN 2",
+  "Filzah Maulana Abyan": "XI PEMESINAN 2",
+  "Gilang Aditya Pratama": "XI PEMESINAN 2",
+  "Ibran Dany Alfiqi": "XI PEMESINAN 2",
+  "Mohammed Yusuf Ali": "XI PEMESINAN 2",
+  "M. Khoirun Niam Al A": "XI PEMESINAN 2",
+  "Muhammad Alfin": "XI PEMESINAN 2",
+  "M. Fahrizzul Ad'Ha": "XI PEMESINAN 2",
+  "M. Firda Evan K": "XI PEMESINAN 2",
+  "M. Ilham Ramadhani": "XI PEMESINAN 2",
+  "M. Radit Hendriawan": "XI PEMESINAN 2",
+  "M. Reynold Akmal D": "XI PEMESINAN 2",
+  "M. Yogi Ardiansyah": "XI PEMESINAN 2",
+  "M. Zidnal Huda": "XI PEMESINAN 2",
+  "Naufal Krisma Ardianto": "XI PEMESINAN 2",
+  "Puspo Bagus Nugroho": "XI PEMESINAN 2",
+  "Rezha Asyaril Utsman": "XI PEMESINAN 2",
+  "Satriyo Nur Khafidz S": "XI PEMESINAN 2",
+  "Toni Ardiansyah": "XI PEMESINAN 2",
+  "Yoga Dwi Andika": "XI PEMESINAN 2",
+
+  // XI ANIMASI 1
+  "Abdul Rokim": "XI ANIMASI 1",
+  "Afrizal Eka Saputra": "XI ANIMASI 1",
+  "Ahmad Syaiful Rahman": "XI ANIMASI 1",
+  "Dimas Miftahul Huda": "XI ANIMASI 1",
+  "Erica Salsa Bella": "XI ANIMASI 1",
+  "Fazira Aluna Quinara": "XI ANIMASI 1",
+  "Fitri Oktavia Khaironi": "XI ANIMASI 1",
+  "Gerald Rafael A": "XI ANIMASI 1",
+  "Ika Utnah Endah K": "XI ANIMASI 1",
+  "Ismardhani": "XI ANIMASI 1",
+  "Laila Nawwar Putri H": "XI ANIMASI 1",
+  "Maulana Abdul Rauf A": "XI ANIMASI 1",
+  "Moh. Andra Adi S.": "XI ANIMASI 1",
+  "Naswa Maharani": "XI ANIMASI 1",
+  "Nur Muhammad Fadhila": "XI ANIMASI 1",
+  "Ove Selly Marcdea": "XI ANIMASI 1",
+  "Raffael Arwin Z": "XI ANIMASI 1",
+  "Revan Maulana S": "XI ANIMASI 1",
+  "S. Wulan Rahmadhani": "XI ANIMASI 1",
+  "Tara Zenith": "XI ANIMASI 1",
+  "Wahyu Aditya S": "XI ANIMASI 1",
+  "Yuka Zahra R": "XI ANIMASI 1",
+  "Zaskia Putri Firnanda": "XI ANIMASI 1",
+
+  // XI ANIMASI 2
+  "Alfind Dwi Rangga K": "XI ANIMASI 2",
+  "Andrean Legis S": "XI ANIMASI 2",
+  "Anggun Naysilla P": "XI ANIMASI 2",
+  "Armayanti Silviana P": "XI ANIMASI 2",
+  "Brian Orvin Ekdiputra": "XI ANIMASI 2",
+  "Diva Evelyna M": "XI ANIMASI 2",
+  "Dwi Safira Ratnasari": "XI ANIMASI 2",
+  "Evandhi Yoga A": "XI ANIMASI 2",
+  "Indra Wati Ningsih": "XI ANIMASI 2",
+  "Kamilia Inayah": "XI ANIMASI 2",
+  "Muhammad Andika S": "XI ANIMASI 2",
+  "M. Rimbawan Prayoga": "XI ANIMASI 2",
+  "Nurul Hikmah": "XI ANIMASI 2",
+  "Reyza Dinata R": "XI ANIMASI 2",
+  "Rohmad Ari Baskoro": "XI ANIMASI 2",
+  "Septi Riyantisa": "XI ANIMASI 2",
+  "Tentrem Bayu Dhite": "XI ANIMASI 2",
+  "Wuria Halimah Ulfiati": "XI ANIMASI 2",
+  "Zidna Fara Nabila": "XI ANIMASI 2",
+
+  // X MEKATRONIKA 1
+  "Aldona Sintia Putri": "X MEKATRONIKA 1",
+  "Aby Ahmad Andryanto": "X MEKATRONIKA 1",
+  "Abyyu Dwi Syahputra": "X MEKATRONIKA 1",
+  "Afni Ratna Faisah": "X MEKATRONIKA 1",
+  "Aira Salsabilla Putri R": "X MEKATRONIKA 1",
+  "Aliska Hanung Anindita": "X MEKATRONIKA 1",
+  "Cika Maulina Putri": "X MEKATRONIKA 1",
+  "Della Afilian Azzahra": "X MEKATRONIKA 1",
+  "Dendys Satria Erlanda P": "X MEKATRONIKA 1",
+  "Desi Muniroh": "X MEKATRONIKA 1",
+  "Edi Wahyu Sugiarto": "X MEKATRONIKA 1",
+  "Edo Revika Afzeelino": "X MEKATRONIKA 1",
+  "Filbert Rifqi Satya": "X MEKATRONIKA 1",
+  "Firsta Aura Putrian": "X MEKATRONIKA 1",
+  "Hanan Putri Marliza": "X MEKATRONIKA 1",
+  "Ikmal Farihul Abid": "X MEKATRONIKA 1",
+  "Ladiesya Aqila A": "X MEKATRONIKA 1",
+  "Levia Salsa Dea A": "X MEKATRONIKA 1",
+  "M Syahe Fito Ryand N": "X MEKATRONIKA 1",
+  "Marsya Maulida Farhana": "X MEKATRONIKA 1",
+  "Meilya Rachma Syahida": "X MEKATRONIKA 1",
+  "Moh Faiz Nasrul Millah": "X MEKATRONIKA 1",
+  "Nafiisa Nara Ammianaya": "X MEKATRONIKA 1",
+  "Naufal Nadia Anggraeini": "X MEKATRONIKA 1",
+  "Oktaviana Elysa Fitri": "X MEKATRONIKA 1",
+  "Rachel Putri Dwi P": "X MEKATRONIKA 1",
+  "Rasendriya Prabaswara K": "X MEKATRONIKA 1",
+  "Salsa Engellina Natasya": "X MEKATRONIKA 1",
+  "Saniyya Rahma Hutomo": "X MEKATRONIKA 1",
+  "Septri Anggraeni": "X MEKATRONIKA 1",
+  "Shabil Ardiansyah": "X MEKATRONIKA 1",
+  "Vanessa Gracesya S": "X MEKATRONIKA 1",
+
+  // X MEKATRONIKA 2
+  "Angga Wahyu Prasetiyo": "X MEKATRONIKA 2",
+  "Aprilia Syafa'Atun K": "X MEKATRONIKA 2",
+  "Arza Putri Wibowo": "X MEKATRONIKA 2",
+  "Atika Zahro Noor A'Ini": "X MEKATRONIKA 2",
+  "Azza Maharani": "X MEKATRONIKA 2",
+  "Cindy Eka Meisya R": "X MEKATRONIKA 2",
+  "Dinda Putri Juliana": "X MEKATRONIKA 2",
+  "Dyah Ayu Febrianti": "X MEKATRONIKA 2",
+  "Elly Mulyana": "X MEKATRONIKA 2",
+  "Franstito Prakoso": "X MEKATRONIKA 2",
+  "Gara Aulia Safara": "X MEKATRONIKA 2",
+  "Hellen Putri Rahmadhani": "X MEKATRONIKA 2",
+  "Indah Bayu Chintiya": "X MEKATRONIKA 2",
+  "Lyla Aufa Al Fadya": "X MEKATRONIKA 2",
+  "M. Abimanyu Gabril R": "X MEKATRONIKA 2",
+  "M. Ainun Najib K": "X MEKATRONIKA 2",
+  "M. Fathun Naja": "X MEKATRONIKA 2",
+  "M. Yazdan Nadzef X": "X MEKATRONIKA 2",
+  "Nesya Ra Deva Almi R": "X MEKATRONIKA 2",
+  "Novita Febriana Tungga D": "X MEKATRONIKA 2",
+  "Oktaviano Alfarezi": "X MEKATRONIKA 2",
+  "Rizkia Nur Azizah": "X MEKATRONIKA 2",
+  "Ryuza Richie": "X MEKATRONIKA 2",
+  "Sherina Maulidika Al A": "X MEKATRONIKA 2",
+  "Siska Devia Nalini": "X MEKATRONIKA 2",
+  "Sokya Danendra N": "X MEKATRONIKA 2",
+  "Syifana Aura Bunga R": "X MEKATRONIKA 2",
+  "Vicky Fakhruriezha B": "X MEKATRONIKA 2",
+  "Winghey Irawati": "X MEKATRONIKA 2",
+  "Yossia Aerro Briliant": "X MEKATRONIKA 2",
+  "Zefanya Putri Clarista": "X MEKATRONIKA 2",
+
+  // X OTOTRONIK
+   "Adi Pratama Tirta K": "X OTOTRONIK",
+  "Adika Arzak Wizuray": "X OTOTRONIK",
+  "Adinda Avrilda Zulianti": "X OTOTRONIK",
+  "Ahmad Firza Syarifuddin": "X OTOTRONIK",
+  "Ahmad Zaki Ardiansyah": "X OTOTRONIK",
+  "Ahmad Zaki Maulida": "X OTOTRONIK",
+  "Alfathsyah Rama Arajib": "X OTOTRONIK",
+  "Alvino Putra Andriansyah": "X OTOTRONIK",
+  "Andika Musti Pratama": "X OTOTRONIK",
+  "Candra Kurniawan": "X OTOTRONIK",
+  "Choirunnada Griss N A": "X OTOTRONIK",
+  "Fardhin Gofardhan A": "X OTOTRONIK",
+  "Ilham Maulana Ardyanto": "X OTOTRONIK",
+  "Isnan Rosy Nur Za'Id": "X OTOTRONIK",
+  "Leonidas Messi": "X OTOTRONIK",
+  "M. Fadhil Muafa": "X OTOTRONIK",
+  "Moh Syifaul Kamil El. F": "X OTOTRONIK",
+  "M. Choirul Aflah": "X OTOTRONIK",
+  "M. Keyza Algiffari": "X OTOTRONIK",
+  "M. Alfino Maulana Ishak": "X OTOTRONIK",
+  "M. Fahridzul Akbar": "X OTOTRONIK",
+  "M. Noval Pratama": "X OTOTRONIK",
+  "M. Wahyu Afrizal": "X OTOTRONIK",
+  "M. Zidane Satria Julio C": "X OTOTRONIK",
+  "Munajat": "X OTOTRONIK",
+  "Nazwa Zian Aulia": "X OTOTRONIK",
+  "Nesya Rizqi Ramadhan": "X OTOTRONIK",
+  "Neyha Octaviana Novita S": "X OTOTRONIK",
+  "Raditya Ahmad Rivan A P": "X OTOTRONIK",
+  "Reihan Rio Ferdinanta": "X OTOTRONIK",
+  "Rio Candra Prasetyo": "X OTOTRONIK",
+  "Rizky Aditya Saputra": "X OTOTRONIK",
+  "Romy Audrey Machsun": "X OTOTRONIK",
+  "Thoriq Akbar Ramadhan": "X OTOTRONIK",
+  "Wahyu Eka Saputra": "X OTOTRONIK",
+
+  // X PEMESINAN 1
+   "Abizar Fathan Athallah": "X PEMESINAN 1",
+  "Ahmad Bima Pratama": "X PEMESINAN 1",
+  "Ahmad Evendy": "X PEMESINAN 1",
+  "Ahmad Ilham Zaini": "X PEMESINAN 1",
+  "Bagus Ridho Ahmaddany": "X PEMESINAN 1",
+  "Candra Adtya": "X PEMESINAN 1",
+  "Chiko Maulana Putra": "X PEMESINAN 1",
+  "Daffa Naufal Anwar": "X PEMESINAN 1",
+  "Desta Ibrahim Alhabsy": "X PEMESINAN 1",
+  "Edi Muliyanto": "X PEMESINAN 1",
+  "Gavin Yudhistira M. I": "X PEMESINAN 1",
+  "Gilang Ramadhan": "X PEMESINAN 1",
+  "Hafidz Ikmal Rizqullah": "X PEMESINAN 1",
+  "Inobel Mozac Varelly E": "X PEMESINAN 1",
+  "Maulana Adi Hafidh": "X PEMESINAN 1",
+  "Meta Nindi Puristya": "X PEMESINAN 1",
+  "Moh Rizky Kurniawan": "X PEMESINAN 1",
+  "M. Fikri Syaiful Rizal": "X PEMESINAN 1",
+  "M. Ilham Dian Saputro": "X PEMESINAN 1",
+  "M. Rezza Fadhillah": "X PEMESINAN 1",
+  "M. Alvin Ramadhan": "X PEMESINAN 1",
+  "M. Badrul Asyrof": "X PEMESINAN 1",
+  "M. Faiqul Hikam": "X PEMESINAN 1",
+  "Rahmat Irawan": "X PEMESINAN 1",
+
+  // X PEMESINAN 2
+   "Alfian Ardiansyah": "X PEMESINAN 2",
+  "Alvino Firmansyah": "X PEMESINAN 2",
+  "Andra Haisam Mukti": "X PEMESINAN 2",
+  "Bayu Laksamana": "X PEMESINAN 2",
+  "Christian Adi Nugroho": "X PEMESINAN 2",
+  "Dwi Evan Prastyo": "X PEMESINAN 2",
+  "Ellya Eka Praditama": "X PEMESINAN 2",
+  "Farel Indra Duwi S": "X PEMESINAN 2",
+  "Goldy Cahya Adivanesa": "X PEMESINAN 2",
+  "Khaisar Arjun Bachtiar": "X PEMESINAN 2",
+  "Khusnudhon Hilal A": "X PEMESINAN 2",
+  "Mario Bagas Saputra": "X PEMESINAN 2",
+  "M. Geget Setyawan": "X PEMESINAN 2",
+  "M. Izzatul Ibad": "X PEMESINAN 2",
+  "M. Nazril Fahrizal": "X PEMESINAN 2",
+  "M. Ridho Syaifudin": "X PEMESINAN 2",
+  "M. Rifqi Ramadhani": "X PEMESINAN 2",
+  "M. Very Ardiansyah": "X PEMESINAN 2",
+  "M. Whildan Prayoga": "X PEMESINAN 2",
+  "Muhammad Wildanul": "X PEMESINAN 2",
+  "Rakha Zuhdi Naufal": "X PEMESINAN 2",
+  "Regar Dwi Putra S": "X PEMESINAN 2",
+  "Ridwan Bayu Linggar J": "X PEMESINAN 2",
+  "So Ud Adhi Riandani": "X PEMESINAN 2",
+  "Vicky Mandala Putra": "X PEMESINAN 2",
+
+  // X ANIMASI
+  "Adinda Rachel Ayu K": "X ANIMASI",
+  "Adriena Syfa Anggadewi": "X ANIMASI",
+  "Ahmad Milzam Kafabih": "X ANIMASI",
+  "Ahmad Rakha Zakaria": "X ANIMASI",
+  "Ali Musthofa A": "X ANIMASI",
+  "Alodia Caroline Suprapto": "X ANIMASI",
+  "Amalia Sakhiratul H": "X ANIMASI",
+  "Anastasya Devina S": "X ANIMASI",
+  "Arfina Septyasha R": "X ANIMASI",
+  "Aurellia Callista": "X ANIMASI",
+  "Bima Bhagaskara": "X ANIMASI",
+  "Bintang Tsurayya T": "X ANIMASI",
+  "Dewi Aeni Nadhiroh": "X ANIMASI",
+  "Disty Adinda Putri": "X ANIMASI",
+  "Diva Thalia Angelina": "X ANIMASI",
+  "Dwi Nur Hani": "X ANIMASI",
+  "Embun Sekar P": "X ANIMASI",
+  "Ferra Soefiana Agustin": "X ANIMASI",
+  "Gracia Dwiliana Cristi": "X ANIMASI",
+  "Haikal Agustyan": "X ANIMASI",
+  "Indri Ardiani Muzalifah": "X ANIMASI",
+  "Jihan Kumala": "X ANIMASI",
+  "Kevin Zakiya Akhtar": "X ANIMASI",
+  "M.Syahzuhad Nizam A": "X ANIMASI",
+  "Nabilla Ayu Vanesa": "X ANIMASI",
+  "Nicky Cahya Irwanda": "X ANIMASI",
+  "Rena Junistya Listiyanti": "X ANIMASI",
+  "Risquna Naswa Anintya": "X ANIMASI",
+  "Salma Aliifah Nuhaa": "X ANIMASI",
+  "Salsabila Uly Syafania": "X ANIMASI",
+  "Septy Rahmadhani": "X ANIMASI",
+  "Siti Nur Aini Q": "X ANIMASI"
+            // ... (sisanya sama)
+            
+
+            
+        };
+
+        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxJh233ideyu0uTc_Gceii77ybOyos3woycT-8o8NwPuMmSFvt0P9Wea0baMM5lu9am/exec";
+
+        let videoStream = null;
+        let scanning = false;
+        let canvas = null;
+        let ctx = null;
+        let absensiData = JSON.parse(localStorage.getItem('absensiData') || '[]');
+
+        // Elemen DOM
+        const video = document.getElementById('video');
+        const startBtn = document.getElementById('start-btn');
+        const stopBtn = document.getElementById('stop-btn');
+        const refreshBtn = document.getElementById('refresh-btn');
+        const clearBtn = document.getElementById('clear-btn');
+        const saveBtn = document.getElementById('save-btn');
+        const resultDiv = document.getElementById('result');
+        const attendanceList = document.getElementById('attendance-list');
+        const emptyMessage = document.getElementById('empty-message');
+        const manualName = document.getElementById('manual-name');
+        const manualClass = document.getElementById('manual-class');
+
+        // Fungsi untuk mengirim data ke Google Sheets
+        async function sendToGoogleSheets(nama, kelas, tanggal, jam) {
+            try {
+                const formData = new URLSearchParams();
+                formData.append('nama', nama);
+                formData.append('kelas', kelas);
+                formData.append('tanggal', tanggal);
+                formData.append('jam', jam);
+
+                const response = await fetch(SCRIPT_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded'
+                    },
+                    body: formData
+                });
+
+                const result = await response.text();
+                console.log("Response dari Google Sheets:", result);
+                return result.includes('SUCCESS');
+
+            } catch (error) {
+                console.error("Gagal kirim ke Google Sheets:", error);
+                return false;
+            }
+        }
+
+        // Fungsi menyimpan absensi
+        async function saveAttendance(nama, kelas, tanggal, jam) {
+            const data = {
+                id: Date.now(),
+                nama: nama,
+                kelas: kelas,
+                tanggal: tanggal,
+                jam: jam,
+                status: 'tersimpan',
+                timestamp: new Date().toISOString()
+            };
+
+            // Cek duplikat di localStorage
+            const sudahAda = absensiData.some(item => 
+                item.nama === nama && item.tanggal === tanggal
+            );
+
+            if (sudahAda) {
+                resultDiv.innerHTML = '<span class="warning">⚠ ' + nama + ' sudah absen hari ini</span>';
+                setTimeout(() => {
+                    scanning = true;
+                    updateButtons();
+                    scanQRCode();
+                }, 2000);
+                return;
+            }
+
+            absensiData.unshift(data);
+            
+            if (absensiData.length > 50) {
+                absensiData = absensiData.slice(0, 50);
+            }
+            
+            localStorage.setItem('absensiData', JSON.stringify(absensiData));
+            updateAttendanceList();
+
+            resultDiv.innerHTML = `
+                <div class="success">
+                    <strong>✅ BERHASIL!</strong><br>
+                    Nama: ${nama}<br>
+                    Kelas: ${kelas}<br>
+                    Waktu: ${tanggal} ${jam}<br>
+                    Status: <span class="tersimpan">Tersimpan</span>
+                </div>
+            `;
+
+            sendToGoogleSheets(nama, kelas, tanggal, jam).then(success => {
+                if (success) {
+                    console.log("✅ Berhasil kirim ke spreadsheet");
+                } else {
+                    console.log("⚠ Gagal kirim ke spreadsheet, tapi data sudah tersimpan lokal");
+                }
+            });
+
+            setTimeout(() => {
+                scanning = true;
+                updateButtons();
+                scanQRCode();
+                resultDiv.innerHTML = '<span class="success">✓ Scanner aktif</span>';
+            }, 2000);
+        }
+
+        function updateButtons() {
+            startBtn.disabled = scanning;
+            stopBtn.disabled = !scanning;
+        }
+
+        async function startCamera() {
+            try {
+                if (videoStream) {
+                    videoStream.getTracks().forEach(track => track.stop());
+                }
+
+                videoStream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: "environment" }
+                });
+
+                video.srcObject = videoStream;
+                
+                video.onloadedmetadata = () => {
+                    video.play();
+                    
+                    if (!canvas) {
+                        canvas = document.createElement('canvas');
+                        ctx = canvas.getContext('2d');
+                    }
+
+                    scanning = true;
+                    updateButtons();
+                    scanQRCode();
+                    resultDiv.innerHTML = '<span class="success">✓ Kamera aktif - Arahkan QR Code</span>';
+                };
+
+            } catch (err) {
+                resultDiv.innerHTML = '<span class="error">✗ Gagal mengakses kamera</span>';
+                scanning = false;
+                updateButtons();
+            }
+        }
+
+        function scanQRCode() {
+            if (!scanning || !videoStream) return;
+
+            try {
+                if (video.readyState === video.HAVE_ENOUGH_DATA) {
+                    canvas.width = video.videoWidth;
+                    canvas.height = video.videoHeight;
+                    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                    const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                    const code = jsQR(imageData.data, imageData.width, imageData.height);
+                    
+                    if (code) {
+                        processQRCode(code.data);
+                        return;
+                    }
+                }
+            } catch (error) {
+                console.error('Error scanning:', error);
+            }
+
+            if (scanning) {
+                requestAnimationFrame(scanQRCode);
+            }
+        }
+
+        function processQRCode(data) {
+            if (!data || !data.trim()) {
+                scanning = true;
+                scanQRCode();
+                return;
+            }
+
+            scanning = false;
+            updateButtons();
+
+            const nama = data.trim();
+            const kelas = siswaDatabase[nama] || "Tidak Diketahui";
+            const now = new Date();
+            const tanggal = now.toLocaleDateString('id-ID');
+            const jam = now.toLocaleTimeString('id-ID');
+
+            resultDiv.innerHTML = '<span class="warning">🔄 Memproses: ' + nama + '</span>';
+            saveAttendance(nama, kelas, tanggal, jam);
+        }
+
+        function updateAttendanceList() {
+            attendanceList.innerHTML = '';
+            if (absensiData.length === 0) {
+                emptyMessage.style.display = 'block';
+                return;
+            }
+            emptyMessage.style.display = 'none';
+
+            const sortedData = [...absensiData].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+            sortedData.forEach(item => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${item.nama}</td>
+                    <td>${item.kelas}</td>
+                    <td>${item.tanggal} ${item.jam}</td>
+                    <td><span class="status tersimpan">Tersimpan</span></td>
+                `;
+                attendanceList.appendChild(row);
+            });
+        }
+
+        function saveManual() {
+            const nama = manualName.value.trim();
+            const kelas = manualClass.value;
+
+            if (!nama || !kelas) {
+                alert('Harap isi nama dan pilih kelas!');
+                return;
+            }
+
+            const now = new Date();
+            const tanggal = now.toLocaleDateString('id-ID');
+            const jam = now.toLocaleTimeString('id-ID');
+
+            saveAttendance(nama, kelas, tanggal, jam);
+            
+            manualName.value = '';
+            manualClass.value = '';
+            manualName.focus();
+        }
+
+        function stopCamera() {
+            scanning = false;
+            updateButtons();
+            if (videoStream) {
+                videoStream.getTracks().forEach(track => track.stop());
+                videoStream = null;
+            }
+            video.srcObject = null;
+            resultDiv.innerHTML = '<span class="warning">⏹ Scanner dihentikan</span>';
+        }
+
+        function refreshData() {
+            absensiData = JSON.parse(localStorage.getItem('absensiData') || '[]');
+            updateAttendanceList();
+            resultDiv.innerHTML = '<span class="success">✓ Data diperbarui</span>';
+        }
+
+        function clearData() {
+            if (confirm('Hapus semua data absensi?')) {
+                localStorage.removeItem('absensiData');
+                absensiData = [];
+                updateAttendanceList();
+                resultDiv.innerHTML = '<span class="success">✓ Data berhasil dihapus</span>';
+            }
+        }
+
+        // Event listeners
+        startBtn.addEventListener('click', startCamera);
+        stopBtn.addEventListener('click', stopCamera);
+        refreshBtn.addEventListener('click', refreshData);
+        clearBtn.addEventListener('click', clearData);
+        saveBtn.addEventListener('click', saveManual);
+
+        manualName.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') saveManual();
+        });
+
+        // Initialize
+        updateAttendanceList();
+        updateButtons();
+
+        document.addEventListener('visibilitychange', function() {
+            if (document.hidden && scanning) stopCamera();
+        });
+
+        // Loading Screen Handler
+        window.addEventListener('load', function() {
+            setTimeout(() => {
+                const loadingScreen = document.getElementById('loadingScreen');
+                loadingScreen.classList.add('fade-out');
+                
+                setTimeout(() => {
+                    loadingScreen.style.display = 'none';
+                    document.getElementById('mainContent').style.display = 'block';
+                }, 500);
+            }, 2000);
+        });
+    </script>
+</body>
+</html>
